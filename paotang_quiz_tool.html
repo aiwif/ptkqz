@@ -2,232 +2,264 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>跑堂考工具</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>跑堂考練習工具</title>
 <style>
-:root{--primary:#315b75;--primary-dark:#24465c;--bg:#f4f6f8;--text:#25313a;--line:#d7dfe5}
+:root{--blue:#5183b5;--blue-dark:#356b9f;--bg:#f4f6f8;--ink:#243447;--muted:#657587;--line:#dce3ea}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Microsoft JhengHei",sans-serif}
-header{background:var(--primary);color:white;padding:18px 16px;text-align:center}
-header h1{font-size:25px;margin:0}
-nav{display:flex;justify-content:center;gap:10px;padding:14px;background:white;box-shadow:0 1px 4px #00000012}
-nav button,.btn{border:0;border-radius:8px;padding:10px 18px;font-size:16px;cursor:pointer;background:var(--primary);color:white}
-nav button{background:#e7edf1;color:var(--primary-dark)}
-nav button.active{background:var(--primary);color:white}
-main{max-width:1100px;margin:22px auto;padding:0 14px 40px}
-.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
-.controls{display:flex;flex-wrap:wrap;align-items:end;gap:14px}
-.field{display:flex;flex-direction:column;gap:7px;min-width:220px;flex:1}
-label{font-weight:600}
-select,input{font-size:16px;padding:10px;border:1px solid #aebbc5;border-radius:7px;background:white;min-width:0}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.status{text-align:center;color:#52616b;margin-top:12px;min-height:22px}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:28px 22px;margin-top:22px}
-.product-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center;min-width:0}
-.product-card img{width:100%;height:190px;object-fit:contain;display:block;background:#fff}
-.product-info{margin-top:12px;text-align:left;line-height:1.65;overflow-wrap:anywhere}
-.product-info div{margin:3px 0}
-.product-info[hidden]{display:none}
-.floating{position:fixed;right:18px;bottom:18px;z-index:5;box-shadow:0 2px 8px #0002}
-.center-stage{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
-.count-card{font-size:36px;font-weight:700;color:var(--primary);padding:18px}
-.question-number{width:54px;height:54px;border:2px solid #222;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#111}
-.question-image{max-width:min(78vw,560px);max-height:55vh;object-fit:contain}
-.stage-message{font-size:30px;font-weight:700;color:var(--primary);min-height:40px}
-.result-wrap{width:100%;max-width:760px;margin:10px auto}
-table{width:100%;border-collapse:collapse;background:white}
-th,td{border:1px solid var(--line);padding:10px;text-align:left;overflow-wrap:anywhere}
-th{background:#edf2f5}
-td:first-child,th:first-child{text-align:center;width:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans TC",sans-serif}
+header{background:var(--blue);color:white;padding:18px 16px;text-align:center}
+header h1{font-size:clamp(22px,4vw,30px);margin:0}
+main{max-width:1100px;margin:20px auto;padding:0 14px 50px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;border:0;border-radius:10px;padding:13px 8px;font-size:17px;font-weight:700;background:#dce6ef;color:#315574;cursor:pointer}
+.tab.active{background:var(--blue);color:white}
+.panel{display:none;background:white;border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel.active{display:block}
+h2{margin:0 0 16px;font-size:23px}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-weight:700;font-size:14px}
+select,input{height:42px;padding:7px 10px;border:1px solid #b9c6d2;border-radius:8px;font-size:16px;background:white}
+button.primary{border:0;border-radius:8px;background:var(--blue);color:white;font-weight:700;font-size:16px;padding:11px 20px;cursor:pointer}
+button.primary:hover{background:var(--blue-dark)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.note{color:var(--muted);font-size:14px}
+.status{margin:12px 0;padding:12px;border-radius:8px;background:#eef4f9;text-align:center;font-weight:700;min-height:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;text-align:center;min-width:0}
+.card img{width:100%;height:190px;object-fit:contain;background:#f8fafc;border-radius:6px}
+.answer{margin-top:8px;text-align:left;line-height:1.55;font-size:14px;overflow-wrap:anywhere}
+.answer b{display:inline-block;min-width:52px}
+.floating{position:fixed;right:18px;bottom:18px;z-index:5;box-shadow:0 3px 12px #0002}
+.stage{min-height:310px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px}
+.stage .number{font-size:clamp(28px,6vw,44px);font-weight:800;color:var(--blue);margin-bottom:10px}
+.stage img{max-width:min(78vw,560px);max-height:55vh;object-fit:contain}
+.stage .message{font-size:clamp(30px,7vw,52px);font-weight:800}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{border:1px solid var(--line);padding:10px;text-align:left}
+th{background:#edf3f8}
 .hidden{display:none!important}
-.note{color:#66747d;font-size:14px;line-height:1.6}
-@media(max-width:600px){
- header h1{font-size:21px}.panel{padding:14px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
- .product-card{padding:8px}.product-card img{height:145px}.floating{right:12px;bottom:12px}
- .question-image{max-width:90vw;max-height:48vh}
-}
+@media(max-width:600px){.panel{padding:13px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:7px}.card img{height:145px}.controls>*{flex:1}.controls button{width:100%}.stage{min-height:260px}}
 </style>
 </head>
 <body>
-<header><h1 id="pageTitle">跑堂考題庫總覽</h1></header>
-<nav>
-<button id="overviewTab" class="active" type="button">題庫總覽</button>
-<button id="quizTab" type="button">模擬考題</button>
-</nav>
+<header><h1>跑堂考練習工具</h1></header>
 <main>
-<section id="overviewPage">
- <div class="panel">
-  <div class="controls">
-   <div class="field"><label for="overviewCategory">題庫選擇</label><select id="overviewCategory"></select></div>
-   <button class="btn" id="overviewLoad">載入</button>
+  <div class="tabs">
+    <button class="tab active" data-tab="overview">題庫總覽</button>
+    <button class="tab" data-tab="quiz">模擬考題</button>
   </div>
-  <div class="status" id="overviewStatus"></div>
-  <p class="note">載入後先顯示產品照片；按右下角「顯示解答」可查看產品型號、廠商及備註。</p>
- </div>
- <div id="overviewGallery" class="gallery"></div>
- <button id="toggleAnswers" class="btn floating hidden" type="button">顯示解答</button>
-</section>
 
-<section id="quizPage" class="hidden">
- <div class="panel">
-  <div class="controls">
-   <div class="field"><label for="quizCategory">題庫選擇</label><select id="quizCategory"></select></div>
-   <div class="field" style="flex:0 1 150px;min-width:130px"><label for="secondsInput">秒數設定（秒）</label><input id="secondsInput" type="number" min="1" max="300" value="15"></div>
-   <button class="btn" id="quizLoad">載入</button>
-  </div>
-  <div class="status" id="quizStatus"></div>
- </div>
- <div id="quizStage" class="panel center-stage hidden">
-  <div id="countdownCard" class="count-card"></div>
-  <div id="questionNumber" class="question-number hidden"></div>
-  <img id="questionImage" class="question-image hidden" alt="考題產品照片">
-  <div id="stageMessage" class="stage-message"></div>
-  <div id="result" class="result-wrap hidden"></div>
-  <button id="restartQuiz" class="btn hidden" type="button">重新測驗</button>
- </div>
-</section>
+  <section id="overview" class="panel active">
+    <h2>跑堂考題庫總覽</h2>
+    <div class="controls">
+      <div class="field"><label for="overviewCategory">題庫分類</label>
+        <select id="overviewCategory"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select>
+      </div>
+      <button class="primary" id="overviewLoad">載入題庫</button>
+      <span class="note">載入所選分類的全部圖片。</span>
+    </div>
+    <div id="overviewStatus" class="status">請選擇分類後載入題庫。</div>
+    <div id="overviewCards" class="cards"></div>
+    <button id="answerToggle" class="primary floating hidden">顯示解答</button>
+  </section>
+
+  <section id="quiz" class="panel">
+    <h2>跑堂考模擬考題</h2>
+    <div class="controls">
+      <div class="field"><label for="quizCategory">題庫分類</label>
+        <select id="quizCategory"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select>
+      </div>
+      <div class="field"><label for="seconds">每題秒數</label><input id="seconds" type="number" min="1" max="300" step="1" value="15" style="width:120px"></div>
+      <button class="primary" id="quizLoad">載入並開始</button>
+    </div>
+    <div id="quizStatus" class="status">選擇分類及作答秒數後，按「載入並開始」。</div>
+    <div id="quizStage" class="stage"></div>
+    <div id="resultWrap" class="hidden">
+      <h3>作答結果</h3>
+      <table><thead><tr><th>題號</th><th>產品型號</th><th>廠商</th></tr></thead><tbody id="resultBody"></tbody></table>
+    </div>
+  </section>
 </main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-const CATEGORIES = [
- {id:"A", name:"(A)一體式喇叭罩、管子零件、鴨嘴、閥、膜、奶嘴"},
- {id:"B", name:"(B)基座、陀螺、套筒、MP002-U與C、奶瓶、半截喇叭罩"},
- {id:"C", name:"(C)奶瓶蓋帽、墊片(O型環)、瓶杯、轉換環、螺牙、儲乳夾、插件、吊扣盒"}
-];
 const $ = id => document.getElementById(id);
-function fillCategorySelect(select){
- CATEGORIES.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.name;select.appendChild(o);});
-}
-fillCategorySelect($("overviewCategory")); fillCategorySelect($("quizCategory"));
+let productInfo = null;
+let overviewAnswersVisible = false;
+let quizTimer = null;
+let runToken = 0;
 
-function switchPage(which){
- const overview=which==="overview";
- $("overviewPage").classList.toggle("hidden",!overview);
- $("quizPage").classList.toggle("hidden",overview);
- $("overviewTab").classList.toggle("active",overview);
- $("quizTab").classList.toggle("active",!overview);
- $("pageTitle").textContent=overview?"跑堂考題庫總覽":"跑堂考模擬考題";
-}
-$("overviewTab").onclick=()=>switchPage("overview");
-$("quizTab").onclick=()=>switchPage("quiz");
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === btn));
+  document.querySelectorAll('.panel').forEach(x => x.classList.toggle('active', x.id === btn.dataset.tab));
+}));
 
-let productInfo={};
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function clean(value){return value == null ? '' : String(value).trim();}
+function findColumn(row, names){
+  const keys = Object.keys(row);
+  const key = keys.find(k => names.includes(String(k).trim()));
+  return key ? clean(row[key]) : '';
+}
 async function loadProductInfo(){
- if(Object.keys(productInfo).length) return;
- const response=await fetch("product.xlsx");
- if(!response.ok) throw new Error("找不到 product.xlsx，請確認檔案位置。");
- const buffer=await response.arrayBuffer();
- const workbook=XLSX.read(buffer,{type:"array"});
- const sheet=workbook.Sheets[workbook.SheetNames[0]];
- const rows=XLSX.utils.sheet_to_json(sheet,{defval:""});
- productInfo={};
- rows.forEach(row=>{
-  const model=String(row["產品型號"]??"").trim();
-  if(model) productInfo[model]={
-   maker:String(row["廠商"]??row["廠商名稱"]??"").trim(),
-   remark:String(row["備註"]??row["備註文字"]??"").trim()
-  };
- });
+  if(productInfo) return productInfo;
+  if(!window.XLSX) throw new Error('Excel 讀取程式載入失敗，請確認網路連線後重新整理頁面。');
+  const response = await fetch('./product.xlsx');
+  if(!response.ok) throw new Error('無法讀取 product.xlsx（HTTP ' + response.status + '）。請確認檔案已放在 Repository 根目錄。');
+  const buffer = await response.arrayBuffer();
+  const workbook = XLSX.read(buffer, {type:'array'});
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, {defval:''});
+  productInfo = {};
+  for(const row of rows){
+    const model = findColumn(row, ['產品型號','型號','Product Model','Model']);
+    if(!model) continue;
+    productInfo[model] = {
+      manufacturer: findColumn(row, ['廠商','廠商名稱','製造商','Manufacturer','Vendor']),
+      remarks: findColumn(row, ['備註','備註文字','Remarks','Remark'])
+    };
+  }
+  return productInfo;
 }
-function modelFromFilename(filename){
- return filename.split("/").pop().replace(/\.[^.]+$/,"").trim();
+async function loadCategory(category){
+  const response = await fetch('./' + category + '/list.json', {cache:'no-store'});
+  if(!response.ok) throw new Error('無法讀取 ' + category + '/list.json（HTTP ' + response.status + '）。');
+  const files = await response.json();
+  if(!Array.isArray(files)) throw new Error(category + '/list.json 格式錯誤：內容必須是圖片檔名陣列。');
+  return files.filter(x => typeof x === 'string' && x.trim());
 }
-async function loadFolder(category){
- const response=await fetch(`${category}/list.json`);
- if(!response.ok) throw new Error(`找不到 ${category}/list.json，請確認資料夾及檔案名稱。`);
- const data=await response.json();
- if(!Array.isArray(data)) throw new Error(`${category}/list.json 格式錯誤：內容應為圖片檔名陣列。`);
- return data.filter(x=>typeof x==="string");
+function modelFromFilename(filename){return filename.replace(/\.[^.]+$/, '');}
+function imageUrl(category, filename){return './' + category + '/' + encodeURIComponent(filename).replace(/%2F/gi,'/');}
+function getInfo(filename){
+  const model = modelFromFilename(filename);
+  const info = productInfo && productInfo[model] ? productInfo[model] : {};
+  return {model, manufacturer:info.manufacturer || '', remarks:info.remarks || ''};
 }
-function shuffle(items){
- const a=items.slice();
- for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
- return a;
-}
-function makeCard(file,category,showAnswers){
- const model=modelFromFilename(file), info=productInfo[model]||{};
- const card=document.createElement("article");card.className="product-card";
- const img=document.createElement("img");img.src=`${category}/${file}`;img.alt=model;img.loading="lazy";
- img.onerror=()=>{img.alt="圖片載入失敗："+model;img.style.display="none";const e=document.createElement("div");e.textContent="圖片載入失敗："+model;e.className="note";card.insertBefore(e,card.firstChild);};
- const details=document.createElement("div");details.className="product-info";details.hidden=!showAnswers;
- [["產品型號",model],["廠商名稱",info.maker||"（未登錄）"],["備註",info.remark||""]].forEach(([label,value])=>{
-  const line=document.createElement("div");const strong=document.createElement("strong");strong.textContent=label+"：";line.append(strong,document.createTextNode(value));details.appendChild(line);
- });
- card.append(img,details);return card;
-}
+function setStatus(id, message){$(id).textContent = message;}
 
-let overviewAnswersVisible=false;
-$("overviewLoad").onclick=async()=>{
- const category=$("overviewCategory").value;
- $("overviewLoad").disabled=true;$("overviewStatus").textContent="資料載入中…";
- $("overviewGallery").replaceChildren();$("toggleAnswers").classList.add("hidden");
- try{
-  await loadProductInfo();const files=shuffle(await loadFolder(category));
-  if(!files.length) throw new Error("這個題庫沒有圖片資料。");
-  files.forEach(file=>$("overviewGallery").appendChild(makeCard(file,category,overviewAnswersVisible)));
-  overviewAnswersVisible=false;$("toggleAnswers").textContent="顯示解答";$("toggleAnswers").classList.remove("hidden");
-  $("overviewStatus").textContent=`載入完成，共 ${files.length} 張圖片。`;
- }catch(error){$("overviewStatus").textContent=error.message;console.error(error);}
- finally{$("overviewLoad").disabled=false;}
-};
-$("toggleAnswers").onclick=()=>{
- overviewAnswersVisible=!overviewAnswersVisible;
- document.querySelectorAll("#overviewGallery .product-info").forEach(el=>el.hidden=!overviewAnswersVisible);
- $("toggleAnswers").textContent=overviewAnswersVisible?"隱藏解答":"顯示解答";
-};
+$('overviewLoad').addEventListener('click', async () => {
+  const category = $('overviewCategory').value;
+  const button = $('overviewLoad');
+  button.disabled = true;
+  $('overviewCards').innerHTML = '';
+  $('answerToggle').classList.add('hidden');
+  overviewAnswersVisible = false;
+  try{
+    setStatus('overviewStatus','正在載入題庫…');
+    const [files] = await Promise.all([loadCategory(category), loadProductInfo()]);
+    if(!files.length) throw new Error(category + ' 分類的 list.json 沒有圖片資料。');
+    const container = $('overviewCards');
+    for(const filename of files){
+      const info = getInfo(filename);
+      const card = document.createElement('article');
+      card.className = 'card';
+      const img = document.createElement('img');
+      img.src = imageUrl(category, filename);
+      img.alt = info.model;
+      img.loading = 'lazy';
+      img.onerror = () => {img.alt = '圖片載入失敗：' + filename; img.style.display='none';};
+      const answer = document.createElement('div');
+      answer.className = 'answer' + (overviewAnswersVisible ? '' : ' hidden');
+      answer.innerHTML = '<div><b>型號</b></div><div class="model"></div><div><b>廠商</b></div><div class="manufacturer"></div><div><b>備註</b></div><div class="remarks"></div>';
+      answer.querySelector('.model').textContent = info.model;
+      answer.querySelector('.manufacturer').textContent = info.manufacturer;
+      answer.querySelector('.remarks').textContent = info.remarks;
+      card.append(img, answer);
+      container.append(card);
+    }
+    setStatus('overviewStatus', '已載入 ' + files.length + ' 張圖片。');
+    $('answerToggle').textContent = '顯示解答';
+    $('answerToggle').classList.remove('hidden');
+  }catch(err){setStatus('overviewStatus','載入失敗：' + err.message);}
+  finally{button.disabled = false;}
+});
+$('answerToggle').addEventListener('click', () => {
+  overviewAnswersVisible = !overviewAnswersVisible;
+  document.querySelectorAll('#overviewCards .answer').forEach(el => el.classList.toggle('hidden', !overviewAnswersVisible));
+  $('answerToggle').textContent = overviewAnswersVisible ? '隱藏解答' : '顯示解答';
+});
 
-let quizTimer=null,quizRunToken=0;
-function wait(ms,token){return new Promise(resolve=>{quizTimer=setTimeout(()=>resolve(token===quizRunToken),ms);});}
-function stopQuiz(){quizRunToken++;if(quizTimer!==null){clearTimeout(quizTimer);quizTimer=null;}}
-function showStageMessage(text){$("countdownCard").textContent="";$("questionNumber").classList.add("hidden");$("questionImage").classList.add("hidden");$("stageMessage").textContent=text;}
-async function runQuiz(category,seconds,files,token){
- $("quizStage").classList.remove("hidden");$("result").classList.add("hidden");$("restartQuiz").classList.add("hidden");
- $("countdownCard").classList.remove("hidden");$("stageMessage").textContent="";
- for(let n=5;n>=1;n--){if(token!==quizRunToken)return;$("countdownCard").textContent=`倒數 ${n}`;if(!await wait(1000,token))return;}
- $("countdownCard").textContent="作答開始";
- if(!await wait(700,token))return;
- $("countdownCard").classList.add("hidden");
-
- const questionNumbers=shuffle(Array.from({length:15},(_,i)=>i+1));
- const questions=files.map((file,index)=>({file,num:questionNumbers[index],model:modelFromFilename(file)}));
- for(let i=0;i<questions.length;i++){
-  if(token!==quizRunToken)return;
-  const q=questions[i];
-  $("stageMessage").textContent="";
-  $("questionNumber").textContent=q.num;$("questionNumber").classList.remove("hidden");
-  $("questionImage").src=`${category}/${q.file}`;$("questionImage").classList.remove("hidden");
-  if(!await wait(seconds*1000,token))return;
-  $("questionNumber").classList.add("hidden");$("questionImage").classList.add("hidden");
-  if(i<questions.length-1){showStageMessage("下一題");if(!await wait(1500,token))return;}
-  else{showStageMessage("作答結束");}
- }
- const sorted=questions.slice().sort((a,b)=>a.num-b.num);
- const table=document.createElement("table");
- table.innerHTML="<thead><tr><th>題號</th><th>產品型號</th><th>廠商</th></tr></thead>";
- const tbody=document.createElement("tbody");
- sorted.forEach(q=>{
-  const tr=document.createElement("tr"),info=productInfo[q.model]||{};
-  [q.num,q.model,info.maker||"（未登錄）"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
-  tbody.appendChild(tr);
- });
- table.appendChild(tbody);$("result").replaceChildren(table);$("result").classList.remove("hidden");$("restartQuiz").classList.remove("hidden");
+function wait(ms, token){return new Promise(resolve => {
+  quizTimer = setTimeout(() => resolve(token === runToken), ms);
+});}
+function stageMessage(message){
+  $('quizStage').innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'message';
+  div.textContent = message;
+  $('quizStage').append(div);
 }
-$("quizLoad").onclick=async()=>{
- stopQuiz();const token=quizRunToken;const category=$("quizCategory").value;
- const seconds=Number($("secondsInput").value);
- if(!Number.isInteger(seconds)||seconds<1||seconds>300){$("quizStatus").textContent="秒數請輸入 1 至 300 的整數。";return;}
- $("quizLoad").disabled=true;$("quizStatus").textContent="資料載入中…";
- $("quizStage").classList.add("hidden");
- try{
-  await loadProductInfo();const all=shuffle(await loadFolder(category));
-  if(all.length<15)throw new Error(`此題庫只有 ${all.length} 張圖片，至少需要 15 張才能進行模擬考。`);
-  const selected=all.slice(0,15);
-  $("quizStatus").textContent=`${category} 題庫載入完成，共抽出 15 題。`;
-  await runQuiz(category,seconds,selected,token);
- }catch(error){$("quizStatus").textContent=error.message;console.error(error);}
- finally{$("quizLoad").disabled=false;}
-};
-$("restartQuiz").onclick=()=>{$("quizLoad").click();};
+async function runQuiz(){
+  const token = ++runToken;
+  if(quizTimer) clearTimeout(quizTimer);
+  const category = $('quizCategory').value;
+  const seconds = Number($('seconds').value);
+  const button = $('quizLoad');
+  $('resultWrap').classList.add('hidden');
+  $('resultBody').innerHTML = '';
+  $('quizStage').innerHTML = '';
+  if(!Number.isInteger(seconds) || seconds < 1 || seconds > 300){
+    setStatus('quizStatus','請輸入 1 至 300 之間的整數秒數。'); return;
+  }
+  button.disabled = true;
+  try{
+    setStatus('quizStatus','正在載入題庫…');
+    const [files] = await Promise.all([loadCategory(category), loadProductInfo()]);
+    if(token !== runToken) return;
+    if(files.length < 15) throw new Error(category + ' 分類只有 ' + files.length + ' 張圖片，模擬考至少需要 15 張。');
+    const selected = shuffle(files).slice(0,15);
+    const numbers = shuffle(Array.from({length:15},(_,i)=>i+1));
+    const questions = selected.map((filename,i)=>({filename,number:numbers[i],...getInfo(filename)}));
+    setStatus('準備開始');
+    for(let n=5;n>=1;n--){
+      stageMessage(String(n));
+      if(!await wait(1000,token)) return;
+    }
+    stageMessage('作答開始');
+    if(!await wait(700,token)) return;
+    for(let i=0;i<questions.length;i++){
+      const q = questions[i];
+      $('quizStage').innerHTML = '';
+      const number = document.createElement('div');
+      number.className = 'number';
+      number.textContent = '題號 ' + q.number;
+      const img = document.createElement('img');
+      img.src = imageUrl(category,q.filename);
+      img.alt = '題號 ' + q.number;
+      img.onerror = () => {img.alt = '圖片載入失敗：' + q.filename;};
+      $('quizStage').append(number,img);
+      setStatus('第 ' + (i+1) + ' / 15 題');
+      if(!await wait(seconds*1000,token)) return;
+      if(i < 14){
+        stageMessage('下一題');
+        if(!await wait(1500,token)) return;
+      }
+    }
+    stageMessage('作答結束');
+    setStatus('模擬考結束。');
+    const sorted = [...questions].sort((a,b)=>a.number-b.number);
+    const tbody = $('resultBody');
+    for(const q of sorted){
+      const tr = document.createElement('tr');
+      [q.number,q.model,q.manufacturer].forEach(value=>{
+        const td=document.createElement('td'); td.textContent=value; tr.append(td);
+      });
+      tbody.append(tr);
+    }
+    $('resultWrap').classList.remove('hidden');
+  }catch(err){
+    if(token === runToken){stageMessage('載入失敗');setStatus('載入失敗：' + err.message);}
+  }finally{
+    if(token === runToken) button.disabled = false;
+  }
+}
+$('quizLoad').addEventListener('click', runQuiz);
 </script>
 </body>
 </html>
