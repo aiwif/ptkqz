@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跑堂考工具</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--primary:#315b75;--primary-dark:#24465c;--bg:#f4f6f8;--text:#25313a;--line:#d7dfe5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Microsoft JhengHei",sans-serif}
+header{background:var(--primary);color:white;padding:18px 16px;text-align:center}
+header h1{font-size:25px;margin:0}
+nav{display:flex;justify-content:center;gap:10px;padding:14px;background:white;box-shadow:0 1px 4px #00000012}
+nav button,.btn{border:0;border-radius:8px;padding:10px 18px;font-size:16px;cursor:pointer;background:var(--primary);color:white}
+nav button{background:#e7edf1;color:var(--primary-dark)}
+nav button.active{background:var(--primary);color:white}
+main{max-width:1100px;margin:22px auto;padding:0 14px 40px}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+.controls{display:flex;flex-wrap:wrap;align-items:end;gap:14px}
+.field{display:flex;flex-direction:column;gap:7px;min-width:220px;flex:1}
+label{font-weight:600}
+select,input{font-size:16px;padding:10px;border:1px solid #aebbc5;border-radius:7px;background:white;min-width:0}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.status{text-align:center;color:#52616b;margin-top:12px;min-height:22px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:28px 22px;margin-top:22px}
+.product-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center;min-width:0}
+.product-card img{width:100%;height:190px;object-fit:contain;display:block;background:#fff}
+.product-info{margin-top:12px;text-align:left;line-height:1.65;overflow-wrap:anywhere}
+.product-info div{margin:3px 0}
+.product-info[hidden]{display:none}
+.floating{position:fixed;right:18px;bottom:18px;z-index:5;box-shadow:0 2px 8px #0002}
+.center-stage{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.count-card{font-size:36px;font-weight:700;color:var(--primary);padding:18px}
+.question-number{width:54px;height:54px;border:2px solid #222;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#111}
+.question-image{max-width:min(78vw,560px);max-height:55vh;object-fit:contain}
+.stage-message{font-size:30px;font-weight:700;color:var(--primary);min-height:40px}
+.result-wrap{width:100%;max-width:760px;margin:10px auto}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{border:1px solid var(--line);padding:10px;text-align:left;overflow-wrap:anywhere}
+th{background:#edf2f5}
+td:first-child,th:first-child{text-align:center;width:70px}
+.hidden{display:none!important}
+.note{color:#66747d;font-size:14px;line-height:1.6}
+@media(max-width:600px){
+ header h1{font-size:21px}.panel{padding:14px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+ .product-card{padding:8px}.product-card img{height:145px}.floating{right:12px;bottom:12px}
+ .question-image{max-width:90vw;max-height:48vh}
+}
+</style>
+</head>
+<body>
+<header><h1 id="pageTitle">跑堂考題庫總覽</h1></header>
+<nav>
+<button id="overviewTab" class="active" type="button">題庫總覽</button>
+<button id="quizTab" type="button">模擬考題</button>
+</nav>
+<main>
+<section id="overviewPage">
+ <div class="panel">
+  <div class="controls">
+   <div class="field"><label for="overviewCategory">題庫選擇</label><select id="overviewCategory"></select></div>
+   <button class="btn" id="overviewLoad">載入</button>
+  </div>
+  <div class="status" id="overviewStatus"></div>
+  <p class="note">載入後先顯示產品照片；按右下角「顯示解答」可查看產品型號、廠商及備註。</p>
+ </div>
+ <div id="overviewGallery" class="gallery"></div>
+ <button id="toggleAnswers" class="btn floating hidden" type="button">顯示解答</button>
+</section>
+
+<section id="quizPage" class="hidden">
+ <div class="panel">
+  <div class="controls">
+   <div class="field"><label for="quizCategory">題庫選擇</label><select id="quizCategory"></select></div>
+   <div class="field" style="flex:0 1 150px;min-width:130px"><label for="secondsInput">秒數設定（秒）</label><input id="secondsInput" type="number" min="1" max="300" value="15"></div>
+   <button class="btn" id="quizLoad">載入</button>
+  </div>
+  <div class="status" id="quizStatus"></div>
+ </div>
+ <div id="quizStage" class="panel center-stage hidden">
+  <div id="countdownCard" class="count-card"></div>
+  <div id="questionNumber" class="question-number hidden"></div>
+  <img id="questionImage" class="question-image hidden" alt="考題產品照片">
+  <div id="stageMessage" class="stage-message"></div>
+  <div id="result" class="result-wrap hidden"></div>
+  <button id="restartQuiz" class="btn hidden" type="button">重新測驗</button>
+ </div>
+</section>
+</main>
+<script>
+const CATEGORIES = [
+ {id:"A", name:"(A)一體式喇叭罩、管子零件、鴨嘴、閥、膜、奶嘴"},
+ {id:"B", name:"(B)基座、陀螺、套筒、MP002-U與C、奶瓶、半截喇叭罩"},
+ {id:"C", name:"(C)奶瓶蓋帽、墊片(O型環)、瓶杯、轉換環、螺牙、儲乳夾、插件、吊扣盒"}
+];
+const $ = id => document.getElementById(id);
+function fillCategorySelect(select){
+ CATEGORIES.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.name;select.appendChild(o);});
+}
+fillCategorySelect($("overviewCategory")); fillCategorySelect($("quizCategory"));
+
+function switchPage(which){
+ const overview=which==="overview";
+ $("overviewPage").classList.toggle("hidden",!overview);
+ $("quizPage").classList.toggle("hidden",overview);
+ $("overviewTab").classList.toggle("active",overview);
+ $("quizTab").classList.toggle("active",!overview);
+ $("pageTitle").textContent=overview?"跑堂考題庫總覽":"跑堂考模擬考題";
+}
+$("overviewTab").onclick=()=>switchPage("overview");
+$("quizTab").onclick=()=>switchPage("quiz");
+
+let productInfo={};
+async function loadProductInfo(){
+ if(Object.keys(productInfo).length) return;
+ const response=await fetch("product.xlsx");
+ if(!response.ok) throw new Error("找不到 product.xlsx，請確認檔案位置。");
+ const buffer=await response.arrayBuffer();
+ const workbook=XLSX.read(buffer,{type:"array"});
+ const sheet=workbook.Sheets[workbook.SheetNames[0]];
+ const rows=XLSX.utils.sheet_to_json(sheet,{defval:""});
+ productInfo={};
+ rows.forEach(row=>{
+  const model=String(row["產品型號"]??"").trim();
+  if(model) productInfo[model]={
+   maker:String(row["廠商"]??row["廠商名稱"]??"").trim(),
+   remark:String(row["備註"]??row["備註文字"]??"").trim()
+  };
+ });
+}
+function modelFromFilename(filename){
+ return filename.split("/").pop().replace(/\.[^.]+$/,"").trim();
+}
+async function loadFolder(category){
+ const response=await fetch(`${category}/list.json`);
+ if(!response.ok) throw new Error(`找不到 ${category}/list.json，請確認資料夾及檔案名稱。`);
+ const data=await response.json();
+ if(!Array.isArray(data)) throw new Error(`${category}/list.json 格式錯誤：內容應為圖片檔名陣列。`);
+ return data.filter(x=>typeof x==="string");
+}
+function shuffle(items){
+ const a=items.slice();
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+ return a;
+}
+function makeCard(file,category,showAnswers){
+ const model=modelFromFilename(file), info=productInfo[model]||{};
+ const card=document.createElement("article");card.className="product-card";
+ const img=document.createElement("img");img.src=`${category}/${file}`;img.alt=model;img.loading="lazy";
+ img.onerror=()=>{img.alt="圖片載入失敗："+model;img.style.display="none";const e=document.createElement("div");e.textContent="圖片載入失敗："+model;e.className="note";card.insertBefore(e,card.firstChild);};
+ const details=document.createElement("div");details.className="product-info";details.hidden=!showAnswers;
+ [["產品型號",model],["廠商名稱",info.maker||"（未登錄）"],["備註",info.remark||""]].forEach(([label,value])=>{
+  const line=document.createElement("div");const strong=document.createElement("strong");strong.textContent=label+"：";line.append(strong,document.createTextNode(value));details.appendChild(line);
+ });
+ card.append(img,details);return card;
+}
+
+let overviewAnswersVisible=false;
+$("overviewLoad").onclick=async()=>{
+ const category=$("overviewCategory").value;
+ $("overviewLoad").disabled=true;$("overviewStatus").textContent="資料載入中…";
+ $("overviewGallery").replaceChildren();$("toggleAnswers").classList.add("hidden");
+ try{
+  await loadProductInfo();const files=shuffle(await loadFolder(category));
+  if(!files.length) throw new Error("這個題庫沒有圖片資料。");
+  files.forEach(file=>$("overviewGallery").appendChild(makeCard(file,category,overviewAnswersVisible)));
+  overviewAnswersVisible=false;$("toggleAnswers").textContent="顯示解答";$("toggleAnswers").classList.remove("hidden");
+  $("overviewStatus").textContent=`載入完成，共 ${files.length} 張圖片。`;
+ }catch(error){$("overviewStatus").textContent=error.message;console.error(error);}
+ finally{$("overviewLoad").disabled=false;}
+};
+$("toggleAnswers").onclick=()=>{
+ overviewAnswersVisible=!overviewAnswersVisible;
+ document.querySelectorAll("#overviewGallery .product-info").forEach(el=>el.hidden=!overviewAnswersVisible);
+ $("toggleAnswers").textContent=overviewAnswersVisible?"隱藏解答":"顯示解答";
+};
+
+let quizTimer=null,quizRunToken=0;
+function wait(ms,token){return new Promise(resolve=>{quizTimer=setTimeout(()=>resolve(token===quizRunToken),ms);});}
+function stopQuiz(){quizRunToken++;if(quizTimer!==null){clearTimeout(quizTimer);quizTimer=null;}}
+function showStageMessage(text){$("countdownCard").textContent="";$("questionNumber").classList.add("hidden");$("questionImage").classList.add("hidden");$("stageMessage").textContent=text;}
+async function runQuiz(category,seconds,files,token){
+ $("quizStage").classList.remove("hidden");$("result").classList.add("hidden");$("restartQuiz").classList.add("hidden");
+ $("countdownCard").classList.remove("hidden");$("stageMessage").textContent="";
+ for(let n=5;n>=1;n--){if(token!==quizRunToken)return;$("countdownCard").textContent=`倒數 ${n}`;if(!await wait(1000,token))return;}
+ $("countdownCard").textContent="作答開始";
+ if(!await wait(700,token))return;
+ $("countdownCard").classList.add("hidden");
+
+ const questionNumbers=shuffle(Array.from({length:15},(_,i)=>i+1));
+ const questions=files.map((file,index)=>({file,num:questionNumbers[index],model:modelFromFilename(file)}));
+ for(let i=0;i<questions.length;i++){
+  if(token!==quizRunToken)return;
+  const q=questions[i];
+  $("stageMessage").textContent="";
+  $("questionNumber").textContent=q.num;$("questionNumber").classList.remove("hidden");
+  $("questionImage").src=`${category}/${q.file}`;$("questionImage").classList.remove("hidden");
+  if(!await wait(seconds*1000,token))return;
+  $("questionNumber").classList.add("hidden");$("questionImage").classList.add("hidden");
+  if(i<questions.length-1){showStageMessage("下一題");if(!await wait(1500,token))return;}
+  else{showStageMessage("作答結束");}
+ }
+ const sorted=questions.slice().sort((a,b)=>a.num-b.num);
+ const table=document.createElement("table");
+ table.innerHTML="<thead><tr><th>題號</th><th>產品型號</th><th>廠商</th></tr></thead>";
+ const tbody=document.createElement("tbody");
+ sorted.forEach(q=>{
+  const tr=document.createElement("tr"),info=productInfo[q.model]||{};
+  [q.num,q.model,info.maker||"（未登錄）"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+  tbody.appendChild(tr);
+ });
+ table.appendChild(tbody);$("result").replaceChildren(table);$("result").classList.remove("hidden");$("restartQuiz").classList.remove("hidden");
+}
+$("quizLoad").onclick=async()=>{
+ stopQuiz();const token=quizRunToken;const category=$("quizCategory").value;
+ const seconds=Number($("secondsInput").value);
+ if(!Number.isInteger(seconds)||seconds<1||seconds>300){$("quizStatus").textContent="秒數請輸入 1 至 300 的整數。";return;}
+ $("quizLoad").disabled=true;$("quizStatus").textContent="資料載入中…";
+ $("quizStage").classList.add("hidden");
+ try{
+  await loadProductInfo();const all=shuffle(await loadFolder(category));
+  if(all.length<15)throw new Error(`此題庫只有 ${all.length} 張圖片，至少需要 15 張才能進行模擬考。`);
+  const selected=all.slice(0,15);
+  $("quizStatus").textContent=`${category} 題庫載入完成，共抽出 15 題。`;
+  await runQuiz(category,seconds,selected,token);
+ }catch(error){$("quizStatus").textContent=error.message;console.error(error);}
+ finally{$("quizLoad").disabled=false;}
+};
+$("restartQuiz").onclick=()=>{$("quizLoad").click();};
+</script>
+</body>
+</html>
