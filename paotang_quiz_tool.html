@@ -73,8 +73,8 @@ th{background:#edf3f8}
   </section>
 
   <section id="quiz" class="panel">
-    <h2>跑堂考模擬考題</h2>
-    <div class="controls">
+    <h2 id="quizTitle">跑堂考模擬考題</h2>
+    <div class="controls" id="quizControls">
       <div class="field"><label for="quizCategory">題庫分類</label>
         <select id="quizCategory"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select>
       </div>
@@ -215,6 +215,9 @@ async function runQuiz(){
     setStatus('quizStatus','請輸入 1 至 300 之間的整數秒數。'); return;
   }
   button.disabled = true;
+  $('quizTitle').classList.add('hidden');
+  $('quizControls').classList.add('hidden');
+  
   try{
     setStatus('quizStatus','正在載入題庫…');
     const [files] = await Promise.all([loadCategory(category), loadProductInfo()]);
@@ -263,7 +266,11 @@ async function runQuiz(){
   }catch(err){
     if(token === runToken){stageMessage('載入失敗');setStatus('quizStatus','載入失敗：' + err.message);}
   }finally{
-    if(token === runToken) button.disabled = false;
+    if(token === runToken){
+      button.disabled = false;
+      $('quizTitle').classList.remove('hidden');
+      $('quizControls').classList.remove('hidden');
+    }
   }
 }
 $('quizLoad').addEventListener('click', runQuiz);
