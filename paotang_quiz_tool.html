@@ -223,7 +223,7 @@ async function runQuiz(){
     const selected = shuffle(files).slice(0,15);
     const numbers = shuffle(Array.from({length:15},(_,i)=>i+1));
     const questions = selected.map((filename,i)=>({filename,number:numbers[i],...getInfo(filename)}));
-    setStatus('quizStage','準備開始');
+    setStatus('quizStatus','準備開始');
     for(let n=5;n>=1;n--){
       stageMessage(String(n));
       if(!await wait(1000,token)) return;
@@ -241,7 +241,7 @@ async function runQuiz(){
       img.alt = '題號 ' + q.number;
       img.onerror = () => {img.alt = '圖片載入失敗：' + q.filename;};
       $('quizStage').append(number,img);
-      setStatus('第 ' + (i+1) + ' / 15 題');
+      setStatus('quizStatus', '第 ' + (i+1) + ' / 15 題');
       if(!await wait(seconds*1000,token)) return;
       if(i < 14){
         stageMessage('下一題');
@@ -249,7 +249,7 @@ async function runQuiz(){
       }
     }
     stageMessage('作答結束');
-    setStatus('quizStage','模擬考結束。');
+    setStatus('quizStatus','模擬考結束。');
     const sorted = [...questions].sort((a,b)=>a.number-b.number);
     const tbody = $('resultBody');
     for(const q of sorted){
