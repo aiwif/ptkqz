@@ -223,7 +223,7 @@ async function runQuiz(){
     const selected = shuffle(files).slice(0,15);
     const numbers = shuffle(Array.from({length:15},(_,i)=>i+1));
     const questions = selected.map((filename,i)=>({filename,number:numbers[i],...getInfo(filename)}));
-    setStatus('準備開始');
+    setStatus('quizStage','準備開始');
     for(let n=5;n>=1;n--){
       stageMessage(String(n));
       if(!await wait(1000,token)) return;
@@ -249,7 +249,7 @@ async function runQuiz(){
       }
     }
     stageMessage('作答結束');
-    setStatus('模擬考結束。');
+    setStatus('quizStage','模擬考結束。');
     const sorted = [...questions].sort((a,b)=>a.number-b.number);
     const tbody = $('resultBody');
     for(const q of sorted){
@@ -261,7 +261,7 @@ async function runQuiz(){
     }
     $('resultWrap').classList.remove('hidden');
   }catch(err){
-    if(token === runToken){stageMessage('載入失敗');setStatus('載入失敗：' + err.message);}
+    if(token === runToken){stageMessage('載入失敗');setStatus('quizStatus','載入失敗：' + err.message);}
   }finally{
     if(token === runToken) button.disabled = false;
   }
